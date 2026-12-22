@@ -28,7 +28,7 @@ jobs:
         with:
           node-version: '22.16.0'
           cache: npm
-      - name: Install locked dependencies (none yet)
+      - name: Install locked dependencies
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Check for accidental public-data disclosure
         run: npm run check:public
@@ -36,3 +36,7 @@ jobs:
         run: npm run check:source
       - name: Run domain, theme and dashboard tests
         run: npm test
+      - name: Typecheck PWA
+        run: npm run typecheck
+      - name: Build PWA
+        run: npm run build

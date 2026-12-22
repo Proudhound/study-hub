@@ -1,6 +1,6 @@
 # ADR-001 – Lokales Offline-Fundament des MVP
 
-- Status: PO-Grundsatzentscheidung bestätigt; ADR auf Entwicklungsbranch zur Review vorbereitet (kein Implementierungs-/Merge-Gate passiert).
+- Status: PO-Grundsatzentscheidung bestätigt; PO-Technikentscheidungen für WI-002 bestätigt; Umsetzung auf Entwicklungsbranch, Human Acceptance offen.
 - Quelle: [#43 – AP0 Architekturentscheidung](https://github.com/Proudhound/study-hub/issues/43#issuecomment-6947265103), [#28 – MVP-Backlog](https://github.com/Proudhound/study-hub/issues/28#issuecomment-6946499057).
 - Arbeitseinheit: #45 (WI-002); Baseline #44.
 
@@ -19,15 +19,15 @@ Die jüngere PO-Entscheidung ersetzt für den lokalen MVP die Server-/PostgreSQL
 - App-Cache und Fachdatenspeicher bleiben getrennt. Kein stiller Datenreset bei Updates, Fehlern oder Migrationen. Datenintegrität, Mehrtab-Verhalten und XSS-/Abhängigkeitsschutz sind eigene Prüfpunkte.
 - Keine realen persönlichen Daten im öffentlichen Repo, in Issue-Kommentaren, Testfixtures, Logs oder CI-Artefakten. Nur synthetische Daten bis ein geprüftes Restore bereitsteht.
 
-## Noch nicht entschieden – DoR vor produktivem Code
+## Technische Entscheidungen und verbleibende Folgefragen
 
-1. Framework/Versionen: vorhandener Vorschlag React/TypeScript/Vite, keine Installation oder neue Bindung in diesem ADR.
-2. Hosting-Origin, Pfad, unterstützte Browser, Cache-Update-Strategie, CSP und Rollback.
+1. PO bestätigt React/TypeScript/Vite; exakte Versionen im Lockfile.
+2. PO bestätigt Heimserver-Vorbereitung, kontrollierte Updates und Edge/Chrome/Firefox/Safari inkl. Mobilplattformen soweit unterstützt. Technische Umsetzung: eigener HTTPS-Origin am Root-Pfad, CSP-Beispiel, statische generierte Cache-Allowlist, wartender Worker und explizite Übernahme; weiterer Tab blockiert erzwungene Aktivierung. Vorherigen Build für Rollback behalten. Tatsächlicher Host und TLS bleiben vor Deployment zu prüfen.
 3. Konkrete IndexedDB-API, Datensatz-/Migrationstechniken und Mehrtab-Konfliktverhalten (#46, #47).
 4. Vollständiges Backupformat, Passwortschutz und Restore-Strategie (Folgepaket #43/#11).
 5. Granularität optionaler Module: technischer Mindestumfang WI-005 #43; Fachmodule nicht vorwegnehmen.
 
-## Vorbereiteter Implementierungsplan (keine Produktcode-Freigabe)
+## Implementierungsplan WI-002
 
 - `apps/web/`: eigenständige minimale App-Shell, lokale statische Assets, Manifest und Service Worker; kein Eingriff in `prototypes/dashboard/`.
 - Root-Paket/Lockfile: nur nach Build-or-Reuse-, Versions-, Lizenz- und Security-Prüfung erweitern.
@@ -35,4 +35,4 @@ Die jüngere PO-Entscheidung ersetzt für den lokalen MVP die Server-/PostgreSQL
 - `tests/` / CI: bestehende Checks erhalten, Typecheck/Build und Browsertests im WI-006 #48. Kein automatisches Deployment.
 - README und betroffene Planungsdokumente: MVP-vs.-spätere Optionen im zugehörigen Work Item abgleichen; keine stille Umdeutung alter Fachbeschlüsse.
 
-Keine produktive Implementierung, kein PR, kein Merge in dieser Vorbereitung. Human Acceptance bleibt Hard Stop.
+WI-002 ist zur isolierten Implementierung freigegeben, keine Freigabe für PR/Merge oder weitere Fachfeatures. Human Acceptance bleibt Hard Stop.

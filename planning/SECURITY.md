@@ -1,5 +1,7 @@
 # Sicherheit und Veröffentlichung im öffentlichen Repository
 
+> **MVP-Abgrenzung:** Für den lokalen Einzelbenutzer-MVP gilt [ADR-001](../docs/adr/ADR-001-offline-mvp.md) und der PO-Backlog [#28](https://github.com/Proudhound/study-hub/issues/28). Widersprechende Aussagen im älteren Entwurf (insbesondere Server/DB/Auth, automatische Offsite-Backups, Roadmap sowie Modulverfügbarkeit) sind keine MVP-Implementierungsfreigabe.
+
 **Dieses Repository ist öffentlich.** Jeder Commit, Branch, Pull Request, Kommentar und CI-Log kann für Dritte sichtbar und dauerhaft im Git-Verlauf verfügbar sein. Hier wird nur die allgemeine Anwendung entwickelt, niemals eine persönliche Studienakte.
 
 ## Erlaubte Inhalte

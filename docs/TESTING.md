@@ -1,6 +1,6 @@
 # Testpipeline
 
-**Status: Implementiert für den aktuellen Planungs-/Kernlogikstand, nicht für eine noch nicht vorhandene React-/API-Anwendung.**
+**Status:** Kernlogik-/Prototyp-Checks plus Typecheck und Build des isolierten React-PWA-Grundgerüsts. Keine API oder produktive Fachdatenspeicherung.
 
 ## Lokaler Einstieg
 
@@ -11,7 +11,7 @@ Voraussetzung: Node.js >= 22.16, npm und Git.
 3. npm run check:source
 4. npm test
 
-Alle aktuellen Tests verwenden ausschließlich Node-Bordmittel; keine Runtime- oder Testpakete müssen zusätzlich installiert werden. Node 22 nutzt für die kleinen TypeScript-Prototypen das experimentelle Strip-Types-Feature. Mit dem späteren Frontend-Scaffold wird ein regulärer TypeScript-Compiler, Linter und testbarer Build samt Lockfile ergänzt.
+Die bestehenden Tests verwenden Node-Bordmittel; `npm ci` installiert die gepinnten Frontend- und Build-Abhängigkeiten. `npm run check` ergänzt Typecheck und PWA-Build. Node 22 nutzt für die kleinen TypeScript-Prototypen das experimentelle Strip-Types-Feature. Das PWA-Scaffold enthält jetzt TypeScript-Compiler und Build samt Lockfile.
 
 ## CI auf GitHub Actions
 
@@ -28,11 +28,11 @@ Die CI hat nur contents: read und benötigt **keine Secrets**. Sie lädt keine p
 
 ## Was diese Pipeline noch NICHT leistet
 
-- Der statische UX-Prototyp unter `prototypes/dashboard/` hat JS-Syntax- und Kernkontrakttests; **kein React-Frontend, Build oder React-Komponententests** existieren bisher.
+- Der statische UX-Prototyp unter `prototypes/dashboard/` hat JS-Syntax- und Kernkontrakttests; das neue React-Grundgerüst liegt separat unter `apps/web/`; React-Komponententests folgen.
 - Manueller Chromium-/Mobildesign-Check ist vor dem Human-Review separat festzuhalten; CI führt aktuell keinen echten Browser-E2E-Test aus.
 - Weder API-/PostgreSQL-Integrationstests noch Docker-Compose-Deploymentchecks (Dienste noch nicht implementiert).
-- Keine vollständige TypeScript-Typprüfung: strip-types prüft ausführbaren Code, ersetzt aber keinen tsc-Lauf.
-- Kein echter Backup/Restore-Test, bevor der Docker-Stack und private Sicherungsziele existieren.
+- Die PWA besitzt einen separaten `tsc`-Lauf. Die älteren TS-Kernbausteine nutzen weiterhin strip-types.
+- Kein echter Backup/Restore-Test, bevor lokale Datenspeicherung und das manuelle Backup-/Restore-Paket implementiert sind.
 - Kein vollständiger Secret-Scan: der Repo-Guard ist eine präventive Zusatzprüfung, kein Ersatz für GitHub Secret Scanning und manuelle Reviews.
 
 Diese Lücken sind in der Entwicklungs-Roadmap erfasst und werden geschlossen, sobald der jeweilige Anwendungsteil existiert.
@@ -44,3 +44,9 @@ Diese Lücken sind in der Entwicklungs-Roadmap erfasst und werden geschlossen, s
 - Infrastruktur: Compose-Validierung, Image-Scan, Dependency Audit, Backup-/Restore-Smoke-Test.
 - Accessibility: Tastaturnavigation, Farbkontrast, Light/Dark und mobil.
 - Kein Deployment nach CI ohne getrennt eingerichtete, geschützte Umgebung und explizite Freigabe.
+
+## WI-002 Browser-Verifikation
+
+`npm run build && npm run preview` starten, in frischem Browserprofil unter localhost öffnen, bis „Offline-Start bereit“ angezeigt wird. In DevTools offline schalten, neu laden und erneut starten. Für Updates einen neuen Build bereitstellen, „Nach Updates suchen“ wählen, auf den Update-Hinweis warten und erst nach Klick auf „Update übernehmen“ aktivieren. Mehrere Tabs müssen das erzwungene Update blockieren. Fehlerhaften Build (fehlendes Precache-Asset) separat mit synthetischen Testdaten prüfen. In Cache Storage darf ausschließlich der App-Shell-Allowlist-Cache entstehen; fremde Cache-Namen bleiben bestehen. Browserinstallation auf Edge, Chrome, Firefox und Safari einschließlich unterstützter mobiler Plattformen manuell prüfen; Plattformgrenzen und NOT RUN separat dokumentieren. Browser-E2E-Suite in WI-006.
+
+Optionaler wiederholbarer Chromium-Smoke-Test (synthetische Daten, temporärer Server/Browserprofil): `npm run build`, Python mit Playwright in separater Testumgebung installieren und `python -m playwright install chromium` ausführen; dann `python tests/browser/pwa_smoke.py`. Optional `CHROMIUM_EXECUTABLE` auf einen vorhandenen Chromium-Pfad setzen. Nur in einem isolierten Testcontainer ohne Sandbox-Unterstützung `PWA_TEST_ISOLATED_NO_SANDBOX=1` verwenden. Der Test ersetzt keine native Installation auf Hardware oder unabhängige QA.

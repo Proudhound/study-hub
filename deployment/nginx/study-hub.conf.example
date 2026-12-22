@@ -1,0 +1,28 @@
+# Example only: dedicated HTTPS origin, restricted by the operator to LAN/VPN.
+# Replace neutral hostname, certificate paths and release path locally.
+# Never publish real server details or credentials in the repository.
+server {
+    listen 443 ssl;
+    server_name study-hub.example.invalid;
+    ssl_certificate /etc/ssl/example/fullchain.pem;
+    ssl_certificate_key /etc/ssl/example/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    root /srv/study-hub/current;
+    index index.html;
+    include mime.types;
+
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'" always;
+    add_header X-Content-Type-Options nosniff always;
+    add_header Referrer-Policy no-referrer always;
+    add_header X-Frame-Options DENY always;
+
+    location = /sw.js { expires -1; try_files $uri =404; }
+    location = /index.html { expires -1; try_files $uri =404; }
+    location = /manifest.webmanifest {
+        default_type application/manifest+json;
+        expires -1;
+        try_files $uri =404;
+    }
+    location /assets/ { expires 1y; try_files $uri =404; }
+    location / { expires -1; try_files $uri $uri/ =404; }
+}

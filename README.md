@@ -1,5 +1,15 @@
 # Study Hub
 
+> **Aktueller MVP-Stand (WI-002):** Offline-first-Einzelbenutzer-PWA gemäß [ADR-001](docs/adr/ADR-001-offline-mvp.md), nicht die ältere Server-/PostgreSQL-Planung unten. Das technische Grundgerüst befindet sich in `apps/web/`. Kein produktiver Fachdatenspeicher, Login oder Sync.
+
+## PWA-Grundgerüst lokal starten
+
+- Node.js gemäß `package.json`, dann `npm ci --ignore-scripts`, `npm run check`, `npm run preview`.
+- Über die angezeigte localhost-URL öffnen. Der Produktionsbuild enthält den Service Worker; `npm run dev` ist nur der Entwicklungsmodus ohne Offline-Cache.
+- [Heimserver-Vorbereitung](deployment/nginx/README.md) (eigener HTTPS-Origin, Root-Pfad). Keine realen Daten vor geprüftem Backup/Restore.
+
+Die nachfolgenden ursprünglichen Architekturentwürfe sind für den MVP durch ADR-001 teilweise überholt, bleiben als spätere Perspektive erhalten.
+
 **Eine selbst hostbare Web-App für Studienorganisation und aktives Lernen.**
 
 > **Projektstatus: Architektur und erste testbare Kernbausteine.** Eine lauffähige React-Web-App, API, PostgreSQL-Installation und ein Backup-Job existieren noch nicht. Die GitHub-Actions-Testpipeline prüft bereits generische TypeScript-Referenzlogik.
