@@ -40,8 +40,13 @@ function schema(version, mode = 'normal') {
     request.addEventListener('success', event => event.stopImmediatePropagation());
     yield request;
   } };
-  if (mode === 'completed-request-error') steps[1] = { version: 2, *run(db, tx) {
+  if (mode === 'completed-request-error' || mode === 'native-request-error') steps[1] = { version: 2, *run(db, tx) {
     const store = tx.objectStore('children');
+    if (mode === 'native-request-error') {
+      yield store.put({ ...child, parentId: 'missing' });
+      yield store.add(child); // duplicate key; native transaction abort
+      return;
+    }
     const earlier = store.add(child); // duplicate key
     earlier.addEventListener('error', event => event.preventDefault());
     const later = store.put({ ...child, parentId: 'missing' });
@@ -51,6 +56,14 @@ function schema(version, mode = 'normal') {
   if (mode === 'nonnative-request') steps[1] = { version: 2, *run(db, tx) {
     yield tx.objectStore('children').put({ ...child, parentId: 'missing' });
     yield { transaction: tx, readyState: 'done', result: null };
+  } };
+  if (mode === 'native-quota-error') steps[1] = { version: 2, *run(db, tx) {
+    const buffer = new Uint8Array(4 * 1024 * 1024);
+    // Incompressible synthetic bytes, not any private or imported material.
+    for (let i = 0; i < buffer.length; i += 65536) crypto.getRandomValues(buffer.subarray(i, i + 65536));
+    const store = tx.objectStore('children');
+    store.createIndex('byParent', 'parentId');
+    yield store.put({ ...child, syntheticPayload: buffer });
   } };
   if (mode === 'cursor-migration') steps[1] = { version: 2, *run(db, tx) {
     const store = tx.objectStore('children');

@@ -64,7 +64,14 @@ function runSteps(generator: TransactionSteps, tx: IDBTransaction, done: () => v
           if (isStopped()) return;
           try { advance(completedResult(request)); } catch (error) { reject(error); }
         };
-        checkpoint.onerror = () => reject(checkpoint.error);
+        checkpoint.onerror = () => {
+          if (isStopped()) return;
+          // A native abort cancels the queued checkpoint with AbortError. The
+          // transaction's abort handler owns settlement and exposes the original
+          // cause (e.g. ConstraintError or QuotaExceededError), not this side effect.
+          if (checkpoint.error?.name === 'AbortError') return;
+          reject(checkpoint.error);
+        };
         return;
       }
     } catch (error) { reject(error); }
@@ -150,6 +157,10 @@ export async function openContract(factory: IDBFactory, name: string, schema: Sc
       upgrade = request.transaction!;
       const tx = upgrade;
       let upgradeValidated = false;
+      tx.onabort = () => {
+        upgrade = null;
+        stop(tx.error ?? fail('integrity', 'Schema upgrade aborted.'));
+      };
       tx.oncomplete = () => {
         upgrade = null; committedUpgrade = true; cleanup();
         // Defensive completion check: an unverified connection is never returned.

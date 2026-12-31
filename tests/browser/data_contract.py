@@ -127,7 +127,7 @@ def run():
                 call(a, 'close', name)
             print('PASS QA-01 positive: unordered valid migrations v1→v2/v3 and readonly open')
             # Driver boundaries: native event suppression/error, wrong request shape, and cursor reuse.
-            for mode, code in [('suppressed-request-event', 'integrity'), ('completed-request-error', 'duplicate'), ('nonnative-request', 'integrity')]:
+            for mode, code in [('suppressed-request-event', 'integrity'), ('completed-request-error', 'duplicate'), ('native-request-error', 'duplicate'), ('nonnative-request', 'integrity')]:
                 name = f'synthetic-{mode}'
                 call(a, 'seed', name); before = call(a, 'snapshot', name); call(a, 'close', name)
                 check_error(call(a, 'tryOpen', name, 2, approval(1, 2), mode), code)
@@ -160,6 +160,20 @@ def run():
             check_error(call(b, 'change', name, 1, 'stale'), 'storage')
             call(a, 'close', name); call(b, 'close', name)
             print('PASS AC-4: blocked, cancelled queued request, cooperative versionchange, old tab cannot write')
+            context.close()
+            # Fresh isolated origin storage; real Chromium quota pressure, not an injected exception.
+            context = browser.new_context()
+            a = context.new_page()
+            a.goto(url); a.wait_for_function('!!window.contractTest')
+            cdp = context.new_cdp_session(a)
+            cdp.send('Storage.overrideQuotaForOrigin', {'origin': a.evaluate('location.origin'), 'quotaSize': 2 * 1024 * 1024})
+            name = 'synthetic-native-quota-error'
+            call(a, 'seed', name); before = call(a, 'snapshot', name); call(a, 'close', name)
+            check_error(call(a, 'tryOpen', name, 2, approval(1, 2), 'native-quota-error'), 'quota')
+            assert call(a, 'open', name, 1) == 1
+            assert call(a, 'snapshot', name) == before
+            call(a, 'close', name)
+            print('PASS QA-02: natural quota/constraint errors classified; original data and schema preserved')
             context.close(); browser.close()
     finally:
         server.terminate()
