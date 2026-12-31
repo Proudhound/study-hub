@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { inspectLocal, openLocal, persistenceMessage, requestPersistence } from '../../../packages/local-persistence/src/persistence';
 import type { LocalPersistence, PersistenceResult } from '../../../packages/local-persistence/src/persistence';
-import { SYNTHETIC_DB, syntheticConfig } from '../../../packages/local-persistence/src/synthetic';
-import type { SyntheticRecords, Parent } from '../../../packages/local-persistence/src/synthetic';
+import { SYNTHETIC_DB } from '../../../packages/local-persistence/src/synthetic';
+import type { Parent } from '../../../packages/local-persistence/src/synthetic';
 import type { UpgradeApproval } from '../../../packages/data-contract/src/schema';
+import { MODULE_SCHEMA_VERSION, moduleConfig } from '../../../packages/module-shell/src/settings';
+import type { ModuleRecords } from '../../../packages/module-shell/src/settings';
+import { ModulePanel } from './ModulePanel';
 const persistLabels: Record<PersistenceResult, string> = { granted: 'Persistenter Speicher gewährt; keine Datensicherung.', denied: 'Persistenter Speicher nicht gewährt.', unsupported: 'Persistenzanfrage nicht unterstützt.', error: 'Persistenzanfrage fehlgeschlagen.' };
 export function PersistencePanel() {
-  const connection = useRef<LocalPersistence<SyntheticRecords> | null>(null);
+  const connection = useRef<LocalPersistence<ModuleRecords> | null>(null);
   const pending = useRef<AbortController | null>(null);
   const [busy, setBusy] = useState(false);
   const [ready, setReady] = useState(false);
@@ -22,13 +25,13 @@ export function PersistencePanel() {
     const controller = new AbortController(); pending.current = controller; setBusy(true); setStatus('Testdatenbank wird geprüft …');
     try {
       const state = await inspectLocal({ name: SYNTHETIC_DB, signal: controller.signal });
-      if (!consent && state.kind === 'existing' && state.version < 2) { setApproval({ from: state.version, to: 2 }); setStatus('Schema-Migration erforderlich. Ohne Zustimmung bleibt der bisherige Stand unverändert.'); return; }
-      const local = await openLocal(syntheticConfig(), { name: SYNTHETIC_DB, signal: controller.signal, approval: consent, onVersionChange: () => { close(); setStatus('Datenbankversion geändert. Bitte erneut prüfen.'); } });
+      if (!consent && state.kind === 'existing' && state.version < MODULE_SCHEMA_VERSION) { setApproval({ from: state.version, to: MODULE_SCHEMA_VERSION }); setStatus('Schema-Migration erforderlich. Ohne Zustimmung bleibt der bisherige Stand unverändert.'); return; }
+      const local = await openLocal(moduleConfig(), { name: SYNTHETIC_DB, signal: controller.signal, approval: consent, onVersionChange: () => { close(); setStatus('Datenbankversion geändert. Bitte erneut prüfen.'); } });
       if (controller.signal.aborted) { local.close(); setStatus('Öffnung beendet. Schema vor erneutem Versuch prüfen.'); return; }
       connection.current = local;
       const record = (await local.list('parents'))[0];
       if (connection.current !== local) return;
-      setRow(record); setReady(true); setStatus('Synthetische Testdatenbank bereit (Version 2).');
+      setRow(record); setReady(true); setStatus(`Synthetische Testdatenbank bereit (Version ${MODULE_SCHEMA_VERSION}).`);
     } catch (error) { close(); setStatus(persistenceMessage(error)); }
     finally { if (pending.current === controller) { pending.current = null; setBusy(false); } }
   }
@@ -38,11 +41,13 @@ export function PersistencePanel() {
     setBusy(true);
     try {
       const existing = (await local.list('parents'))[0];
+      if (connection.current !== local) return;
       if (existing) { setRow(existing); setStatus('Vorhandener synthetischer Testdatensatz geladen.'); }
       else {
         const parent = local.newRecord('parents', { label: 'SYNTHETIC-WI003' });
         const child = local.newRecord('children', { label: 'SYNTHETIC-CHILD', parentId: parent.id });
         await local.write([{ kind: 'add', store: 'parents', record: parent }, { kind: 'add', store: 'children', record: child }]);
+        if (connection.current !== local) return;
         setRow(parent); setStatus('Synthetischer Testdatensatz gespeichert.');
       }
     } catch (error) { setStatus(persistenceMessage(error)); }
@@ -60,6 +65,7 @@ export function PersistencePanel() {
     </div>
     {approval && <div className="update"><p>Schema-Version {approval.from} → {approval.to}: Testdaten migrieren. Nach erfolgreicher Migration kein Downgrade.</p><button disabled={busy} onClick={() => void connect(approval)}>Schema-Migration bestätigen</button><button onClick={() => { setApproval(null); setStatus('Migration abgelehnt. Keine Änderung.'); }}>Ablehnen</button></div>}
     {row && <p data-testid="synthetic-record">{row.label} · {row.id} · {row.createdAt} · {row.updatedAt} · Revision {row.revision}</p>}
+    <ModulePanel db={ready ? connection.current : null} coreBusy={busy} />
     {persist && <p role="status" data-testid="persist-result">{persistLabels[persist]}</p>}
   </section>;
 }

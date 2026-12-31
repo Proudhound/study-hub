@@ -110,6 +110,8 @@ export class LocalPersistence<M extends RecordMap<M>> {
     };
     step(0);
   }
+  /** Validated consistent local read across participating stores; no raw transaction exposed. */
+  snapshot(): Promise<Snapshot<M>> { return this.#transaction('readonly', (tx, done, fail) => this.#snapshot(tx, done, fail)); }
   verify(): Promise<void> { return this.#transaction('readonly', (tx, done, fail) => this.#snapshot(tx, () => done(undefined), fail)); }
   read<K extends Store<M>>(store: K, id: string): Promise<M[K] | undefined> {
     return this.#transaction('readonly', (tx, done, fail) => { this.#store(store); this.#listen(tx.objectStore(store).get(id), row => done(row === undefined ? undefined : this.#record<K>(row, id)), fail); });

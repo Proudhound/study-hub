@@ -84,3 +84,19 @@ python tests/browser/pwa_smoke.py
 ```
 
 Die neue Suite führt eine echte PWA mit temporärem persistierendem Profil aus: synthetische Metadaten/Payload nach Offline-Reload und vollständigem Browserneustart identisch, kein erzeugter Datensatz im App-Shell-Cache, keine Netzübertragung bei CRUD, kein localStorage-Fallback. Separater nativer Vite-Testharness prüft mehrere Stores und atomaren Rollback, Revision/Duplikate, mehrere Tabs, Consent/Blocked/Abbruch, zukünftige Version, echte Chromium-Quota und simulierten StorageUnavailable. Persistenzanfrage nativ im Browser; granted/denied/unsupported/error zusätzlich mit deterministischen Test-Doubles in Node. Browser-Matrix/CI bleiben gesonderte Nachweise (#48), kein Deployment oder echte Daten. Testharness-Dateien sind nicht Bestandteil des PWA-Builds; der technische Diagnosebereich nutzt ausschließlich fest vorgegebene synthetische Daten.
+
+## WI-005 Modul-Shell und appweite Modulschalter
+
+Technische Registry in `packages/module-shell/`, getrennt von der bestehenden Dashboard-Prototyp-Registry. Verfügbarkeit ist nicht gleich Release-Ziel. Nur der immer aktive Kern und ein als synthetisch gekennzeichneter optionaler read-only Testbereich sind verfügbar; geplante Fachmodule werden nicht als implementiert angezeigt. Keine maßnahmenspezifischen Overrides oder dynamischen Plugins.
+
+Die bestehende isolierte Testdatenbank erhält mit **Schema-Version 3** einen eigenen `moduleFlags`-Store (UUID, unveränderte Erstellung, Zeitstempel, Revision, eindeutiger `moduleId`-Index). Bestehende v1/v2-Daten und Relationen bleiben bei genehmigter Migration erhalten; Zustimmung vor höherer Version; Ablehnung/Abbruch/Fehler bewahren die alte Version, ältere App-Builds blockieren neuere DBs. Die bestehende Verbindungsführung wird geteilt. Ein fehlender gültiger Flag-Datensatz bedeutet im neu initialisierten synthetischen Testmodul „aktiv“; unbekannte gültige Flags bleiben gespeichert, haben aber keine Wirkung auf verfügbare Module. Fehlerhafte Daten werden abgelehnt, nicht als leere DB behandelt. Nur bekannte verfügbare optionale IDs sind schaltbar. Änderungen erfolgen als einzelnes Add/Update mit eindeutiger Modul-ID bzw. erwarteter Revision, ohne Löschung, Replay oder automatisches Konflikt-Retry; Anzeige erst nach Commit. Der technische Kern kann weiterhin die bestehenden synthetischen Diagnosen ausführen; das optionale Modul liest die Testdaten nur nach konsistenter validierter Status-/Datenprüfung. Andere Tabs werden über eine lokale BroadcastChannel-Invalidierung ohne Nutzdaten auf veraltete Anzeige hingewiesen; bei erneuter Sichtbarkeit oder fehlgeschlagener Aktion muss der Status bewusst neu geprüft werden. Auch ohne BroadcastChannel wird der tatsächliche Zustand bei optionalen Leseaktionen und revisionsbasierten Schaltvorgängen geprüft; keine ACL-/Same-Origin-Sicherheitsgrenze.
+
+```sh
+npm run check
+python tests/browser/module_shell.py
+python tests/browser/local_persistence.py
+python tests/browser/data_contract.py
+python tests/browser/pwa_smoke.py
+```
+
+Die neue Suite testet echtes v1/v2→v3 mit Ablehnung, Blockade, fehlerhafter Migration und bewahrtem Datenbestand; tatsächliches Deaktivieren/Reaktivieren nach Offline-Reload und vollständigem Chromium-Neustart; exakte IDs, Metadaten, Relationen; unbekannte und Kern-IDs, direkte inaktive Aktion, Duplikate/Mehrtab-Revisionskonflikte, ungültige Flags und Quota; keine Übertragung/Cache-Payload/localStorage. Bestehende WI-003-UI-Tests laufen auf der neuen Zielversion, isolierte WI-003/WI-004-Vertragstests behalten ihre bisherigen Versionen und Prüfungen. Zielbrowser-Matrix und GitHub-CI bleiben getrennt (#48). Kein Backup/Restore oder produktiver Fachstore; offene R-WI003-01/02 müssen vor realen Studiendaten behoben werden. Die neue Snapshot-Lesemethode nutzt dieselbe vorhandene synchrone Validierung, kein neuer Schreibpfad.
