@@ -50,3 +50,15 @@ Diese Lücken sind in der Entwicklungs-Roadmap erfasst und werden geschlossen, s
 `npm run build && npm run preview` starten, in frischem Browserprofil unter localhost öffnen, bis „Offline-Start bereit“ angezeigt wird. In DevTools offline schalten, neu laden und erneut starten. Für Updates einen neuen Build bereitstellen, „Nach Updates suchen“ wählen, auf den Update-Hinweis warten und erst nach Klick auf „Update übernehmen“ aktivieren. Mehrere Tabs müssen das erzwungene Update blockieren. Fehlerhaften Build (fehlendes Precache-Asset) separat mit synthetischen Testdaten prüfen. In Cache Storage darf ausschließlich der App-Shell-Allowlist-Cache entstehen; fremde Cache-Namen bleiben bestehen. Browserinstallation auf Edge, Chrome, Firefox und Safari einschließlich unterstützter mobiler Plattformen manuell prüfen; Plattformgrenzen und NOT RUN separat dokumentieren. Browser-E2E-Suite in WI-006.
 
 Optionaler wiederholbarer Chromium-Smoke-Test (synthetische Daten, temporärer Server/Browserprofil): `npm run build`, Python mit Playwright in separater Testumgebung installieren und `python -m playwright install chromium` ausführen; dann `python tests/browser/pwa_smoke.py`. Optional `CHROMIUM_EXECUTABLE` auf einen vorhandenen Chromium-Pfad setzen. Nur in einem isolierten Testcontainer ohne Sandbox-Unterstützung `PWA_TEST_ISOLATED_NO_SANDBOX=1` verwenden. Der Test ersetzt keine native Installation auf Hardware oder unabhängige QA.
+
+## WI-004 Datenvertrag und Migrationen
+
+`npm run check` prüft zusätzlich die Metadaten-/Revisionsregeln und den TypeScript-Vertrag. Der Browser-Test verwendet echte IndexedDB mit getrennten synthetischen Testdatenbanken, keine produktive App oder echte Studiendaten. Er ist separat ausführbar:
+
+```sh
+npm ci
+python -m playwright install chromium
+python tests/browser/data_contract.py
+```
+
+Python mit Playwright in separater Testumgebung installieren; optional `CHROMIUM_EXECUTABLE` setzen. `PWA_TEST_ISOLATED_NO_SANDBOX=1` ausschließlich im isolierten Testcontainer ohne Sandbox-Unterstützung verwenden. Das Skript startet einen temporären lokalen Vite-Testserver, öffnet zwei Tabs im selben frischen Browserkontext und prüft stabile IDs, konkurrierende und veraltete Änderungen, Duplikate, Zustimmung, v1→v2/v1→v3, Referenzen, fehlende Schritte, atomaren Abbruch, zukünftige Version, Versionsrennen und blockierte/abgebrochene Mehrtab-Migrationen. Es verwendet ausschließlich `tests/browser/data_contract*`; die Dateien werden nicht in die PWA gebaut. Chromium-Verifikation ist keine unabhängige QA oder vollständige Edge/Firefox/Safari-/Mobil-Matrix. Die UI-Integration und Persistenz-/Backup-Tests sind nachgelagert.
