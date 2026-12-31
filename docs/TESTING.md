@@ -66,3 +66,21 @@ Python mit Playwright in separater Testumgebung installieren; optional `CHROMIUM
 **Regressionen QA-01 / R-01 / R-02:** Der gleiche Browserlauf prüft zusätzlich vollständige Validierung und unveränderte Daten/Version bei abgelehnten Migrationen mit mehreren Requests, ungültige Daten beim normalen Öffnen, positive v1→v2/v3-Pfade, native Request-Fehler, ungültige Request-Typen, fehlgeschlagene initiale Erstellung und Cursor-Fortsetzung. Die Fehlerfälle sind mit ausschließlich synthetischen Testdaten reproduzierbar.
 
 Die native Fehlerklassifikation (QA-02) wird zusätzlich durch einen echten ConstraintError und eine isolierte, begrenzte Origin-Quota (Chromium-CDP) geprüft; in beiden Fällen müssen Daten und Schema-Version unverändert bleiben.
+
+## WI-003 Lokale IndexedDB-Persistenz
+
+Auf dem akzeptierten WI-004-Datenvertrag baut `packages/local-persistence/` auf: ein stabiler Standard-DB-Name `study-hub` je Origin/Profil, typisierte Record-Stores und deklarative atomare Schreib-Batches mit zusätzlicher synchroner Integritätsprüfung über alle registrierten Record-Stores. Schema- und Record-Validierung werden beim Öffnen/Migrieren vor dem Commit im akzeptierten Vertragsmechanismus ausgeführt. Die Schreibschicht verwendet ausschließlich sequenziell ausgelöste native Requests, meldet erst nach erfolgreichem Transaktionsabschluss Erfolg und erhält die native Fehlerursache. Update/Delete setzen die erwartete Revision voraus. Kein roher Verbindungszugriff für App-Aufrufer; keine externe Warteoperation in einer Transaktion. Validatoren sind vertrauenswürdiger synchroner Anwendungscode, kein Schutz gegen fremden Same-Origin-Code. Der derzeitige vollständige Snapshot aller registrierten Stores zur Validierung ist nur für kleine technische Daten ausgelegt; Fachschemas benötigen später gezielte Integritäts-/Performanceprüfungen.
+
+Die neutrale technische App-Shell erzeugt ausschließlich nach expliziter Aktion die getrennte `study-hub-synthetic-diagnostics`-DB, mit zwei synthetischen Teststores, keine produktiven Fachdatensätze oder produktive DB. Der Statusbereich zeigt Fehler, Abbruch, gesonderte Zustimmung je Quell-/Zielversion, Wiederholungsversuch und Persistenzhinweis. Bei blockierten nativen Requests kann eine erneute Probe auf Tab-Schluss warten; der Nutzer kann abbrechen, eine neue Zustimmung ist erforderlich. Schema-Migration ist getrennt von PWA-Update; bereits erfolgreich abgeschlossene Migrationen sind nicht durch Wechsel des App-Builds rückgängig zu machen. Keine stillen Resets, keine Daten im Netz, Cache oder localStorage. Persistenz ist keine Datensicherung, kein Verschlüsselungsversprechen. Keine echten Studiendaten vor getestetem Restore.
+
+Reproduktion (Node 22.16+, isoliertes Chromium mit Python Playwright, siehe WI-002):
+
+```sh
+npm ci
+npm run check
+python tests/browser/local_persistence.py
+python tests/browser/data_contract.py
+python tests/browser/pwa_smoke.py
+```
+
+Die neue Suite führt eine echte PWA mit temporärem persistierendem Profil aus: synthetische Metadaten/Payload nach Offline-Reload und vollständigem Browserneustart identisch, kein erzeugter Datensatz im App-Shell-Cache, keine Netzübertragung bei CRUD, kein localStorage-Fallback. Separater nativer Vite-Testharness prüft mehrere Stores und atomaren Rollback, Revision/Duplikate, mehrere Tabs, Consent/Blocked/Abbruch, zukünftige Version, echte Chromium-Quota und simulierten StorageUnavailable. Persistenzanfrage nativ im Browser; granted/denied/unsupported/error zusätzlich mit deterministischen Test-Doubles in Node. Browser-Matrix/CI bleiben gesonderte Nachweise (#48), kein Deployment oder echte Daten. Testharness-Dateien sind nicht Bestandteil des PWA-Builds; der technische Diagnosebereich nutzt ausschließlich fest vorgegebene synthetische Daten.

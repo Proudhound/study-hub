@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { PersistencePanel } from './PersistencePanel';
 
 type InstallPrompt = Event & { prompt(): Promise<unknown> };
 type WorkerState = 'preparing' | 'ready' | 'unavailable' | 'development';
@@ -169,6 +170,7 @@ export function App() {
         {reloadNeeded && <div className="update"><p>Eine neue Version wurde aktiviert. Bitte lade die Anwendung neu.</p><button onClick={() => window.location.reload()}>Neu laden</button></div>}
         {notice && <p role="status">{notice}</p>}
       </section>
+      <PersistencePanel />
       <footer>Lokaler Einzelbenutzer-MVP · Keine Synchronisierung · Keine Anmeldung{import.meta.env.PROD && <> · <a href="/THIRD_PARTY_NOTICES.txt">Drittanbieter-Lizenzen</a></>}</footer>
     </main>
   );
