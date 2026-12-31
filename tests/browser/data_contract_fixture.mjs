@@ -22,9 +22,62 @@ function schema(version, mode = 'normal') {
   if (mode === 'bad-reference') steps[1] = { version: 2, *run(db, tx) { yield tx.objectStore('children').put({ ...child, parentId: 'missing' }); } };
   if (mode === 'throw') steps[1] = { version: 2, *run(db, tx) { yield tx.objectStore('parents').clear(); throw new Error('Synthetic intentional failure'); } };
   if (mode === 'missing-step') steps.splice(1, 1);
+  if (mode === 'unordered-migration-invalid' || mode === 'unordered-migration-valid') steps[1] = { version: 2, *run(db, tx) {
+    const store = tx.objectStore('children');
+    store.createIndex('byParent', 'parentId');
+    const rows = yield store.getAll();
+    for (const row of rows) {
+      const earlier = store.put({ ...row, migrated: true, parentId: mode === 'unordered-migration-invalid' ? 'missing' : row.parentId });
+      const later = store.get(row.id);
+      yield later;
+      yield earlier;
+    }
+  } };
+  if (mode === 'suppressed-request-event') steps[1] = { version: 2, *run(db, tx) {
+    const store = tx.objectStore('children');
+    store.createIndex('byParent', 'parentId');
+    const request = store.put({ ...child, parentId: 'missing' });
+    request.addEventListener('success', event => event.stopImmediatePropagation());
+    yield request;
+  } };
+  if (mode === 'completed-request-error') steps[1] = { version: 2, *run(db, tx) {
+    const store = tx.objectStore('children');
+    const earlier = store.add(child); // duplicate key
+    earlier.addEventListener('error', event => event.preventDefault());
+    const later = store.put({ ...child, parentId: 'missing' });
+    yield later;
+    yield earlier;
+  } };
+  if (mode === 'nonnative-request') steps[1] = { version: 2, *run(db, tx) {
+    yield tx.objectStore('children').put({ ...child, parentId: 'missing' });
+    yield { transaction: tx, readyState: 'done', result: null };
+  } };
+  if (mode === 'cursor-migration') steps[1] = { version: 2, *run(db, tx) {
+    const store = tx.objectStore('children');
+    store.createIndex('byParent', 'parentId');
+    const request = store.openCursor();
+    let cursor = yield request;
+    while (cursor) {
+      yield cursor.update({ ...cursor.value, migrated: true });
+      cursor.continue();
+      cursor = yield request;
+    }
+  } };
+  if (mode === 'unordered-initial-invalid') steps[0] = { version: 1, *run(db, tx) {
+    yield* migration1.run(db, tx);
+    yield tx.objectStore('children').add(child);
+  } };
   return { version, steps, stores: ['meta', 'parents', 'children'], *validate(db, tx) {
-    const parents = yield tx.objectStore('parents').getAll();
-    const children = yield tx.objectStore('children').getAll();
+    let parents, children;
+    if (mode === 'unordered-validation' || mode === 'unordered-initial-invalid') {
+      const earlier = tx.objectStore('parents').getAll();
+      const later = tx.objectStore('children').getAll();
+      children = yield later;
+      parents = yield earlier;
+    } else {
+      parents = yield tx.objectStore('parents').getAll();
+      children = yield tx.objectStore('children').getAll();
+    }
     for (const record of [...parents, ...children]) validateMetadata(record);
     if (children.some(row => !parents.some(p => p.id === row.parentId))) throw new ContractError('integrity', 'Invalid fixture parent reference.');
     if (version >= 2 && !tx.objectStore('children').indexNames.contains('byParent')) throw new ContractError('integrity', 'Missing fixture index.');
@@ -64,6 +117,12 @@ async function result(fn) { try { return { ok: true, value: await fn() }; } catc
 window.contractTest = {
   inspect: name => inspectDatabase(indexedDB, name), seed, open, close, raw, snapshot, notices,
   tryOpen: (...args) => result(() => open(...args)),
+  invalidateFixture: name => new Promise((resolve, reject) => {
+    const tx = connections.get(name).transaction('children', 'readwrite');
+    tx.objectStore('children').put({ ...child, parentId: 'missing' });
+    tx.oncomplete = () => resolve();
+    tx.onabort = () => reject(tx.error);
+  }),
   duplicate: name => result(() => insertNew(connections.get(name), 'parents', parent)),
   change: (name, revision, label) => result(() => guardedChange(connections.get(name), 'parents', parent.id, revision,
     row => label === null ? null : ({ ...row, id: 'attempted overwrite', createdAt: 'invalid', label }),

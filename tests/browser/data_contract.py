@@ -94,6 +94,57 @@ def run():
             check_error(call(a, 'race', name), 'version-changed')
             assert call(a, 'inspect', name)['version'] == 2
             print('PASS AC-3: rollback, invalid reference, missing step, future version, cancellation, stale approval race')
+            # QA-01 / R-01 / R-02: legal native request ordering must not skip validation.
+            failures = []
+            name = 'synthetic-unordered-invalid-migration'
+            call(a, 'seed', name); before = call(a, 'snapshot', name); call(a, 'close', name)
+            rejected = call(a, 'tryOpen', name, 2, approval(1, 2), 'unordered-migration-invalid')
+            actual_version = call(a, 'inspect', name)['version']
+            call(a, 'raw', name); after = call(a, 'snapshot', name); call(a, 'close', name)
+            if rejected != {'ok': False, 'code': 'integrity'} or actual_version != 1 or after != before:
+                failures.append(f'R-01: migration must reject and preserve old schema and records; got {rejected}, version {actual_version}, unchanged={after == before}')
+            name = 'synthetic-unordered-invalid-open'
+            call(a, 'seed', name); call(a, 'invalidateFixture', name); before = call(a, 'snapshot', name); call(a, 'close', name)
+            rejected = call(a, 'tryOpen', name, 1, None, 'unordered-validation')
+            call(a, 'close', name)
+            call(a, 'raw', name); after = call(a, 'snapshot', name); call(a, 'close', name)
+            if rejected != {'ok': False, 'code': 'integrity'} or after != before:
+                failures.append(f'R-02: opening must reject invalid records without mutation; got {rejected}, unchanged={after == before}')
+            assert not failures, '\n'.join(failures)
+            print('PASS QA-01/R-01/R-02: unordered requests cannot bypass migration or readonly validation')
+            # Positive counterpart: legitimate out-of-order requests still complete all steps.
+            for version in [2, 3]:
+                name = f'synthetic-unordered-valid-{version}'
+                call(a, 'seed', name); before = call(a, 'snapshot', name); call(a, 'close', name)
+                assert call(a, 'open', name, version, approval(1, version), 'unordered-migration-valid') == version
+                after = call(a, 'snapshot', name)
+                assert after['parents'] == before['parents']
+                assert after['children'] == [{**before['children'][0], 'migrated': True}]
+                if version == 3:
+                    assert after['meta'] == [{'key': 'synthetic-marker', 'value': 3}]
+                call(a, 'close', name)
+                assert call(a, 'open', name, version, None, 'unordered-validation') == version
+                call(a, 'close', name)
+            print('PASS QA-01 positive: unordered valid migrations v1→v2/v3 and readonly open')
+            # Driver boundaries: native event suppression/error, wrong request shape, and cursor reuse.
+            for mode, code in [('suppressed-request-event', 'integrity'), ('completed-request-error', 'duplicate'), ('nonnative-request', 'integrity')]:
+                name = f'synthetic-{mode}'
+                call(a, 'seed', name); before = call(a, 'snapshot', name); call(a, 'close', name)
+                check_error(call(a, 'tryOpen', name, 2, approval(1, 2), mode), code)
+                assert call(a, 'open', name, 1) == 1
+                assert call(a, 'snapshot', name) == before
+                call(a, 'close', name)
+            name = 'synthetic-unordered-initial-invalid'
+            check_error(call(a, 'tryOpen', name, 1, None, 'unordered-initial-invalid'), 'integrity')
+            assert call(a, 'inspect', name) == {'kind': 'missing'}
+            name = 'synthetic-cursor-migration'
+            call(a, 'seed', name); before = call(a, 'snapshot', name); call(a, 'close', name)
+            assert call(a, 'open', name, 2, approval(1, 2), 'cursor-migration') == 2
+            after = call(a, 'snapshot', name)
+            assert after['parents'] == before['parents']
+            assert after['children'] == [{**before['children'][0], 'migrated': True}]
+            call(a, 'close', name)
+            print('PASS QA-01 lifecycle edges: request error/event, native request enforcement, initial rollback, cursor reuse')
             # AC-4: uncooperative tab produces blocked status and the queued request must never migrate later.
             name = 'synthetic-blocked'
             call(a, 'seed', name); before = call(a, 'snapshot', name); call(a, 'close', name)

@@ -3,7 +3,9 @@ import { ContractError, storageError } from './record.ts';
 export const DATABASE_NAME = 'study-hub';
 export type UpgradeApproval = Readonly<{ from: number; to: number }>;
 export type DatabaseState = { kind: 'missing' } | { kind: 'existing'; version: number };
-/** A generator may yield only requests issued on its active transaction. No external awaits. */
+/** Yield native requests of the active transaction (pending or already complete).
+ * Callbacks must not commit/close or intercept transaction lifecycle events; the driver owns them.
+ * No external awaits. */
 export type TransactionSteps = Generator<IDBRequest, void, unknown>;
 export interface SchemaStep {
   readonly version: number;
@@ -23,15 +25,48 @@ export interface OpenOptions {
 function fail(code: ConstructorParameters<typeof ContractError>[0], message: string): ContractError { return new ContractError(code, message); }
 function blocked(): ContractError { return fail('blocked', 'Database upgrade blocked: close other Study Hub tabs and retry with fresh confirmation.'); }
 function cancelled(): ContractError { return fail('cancelled', 'Database opening cancelled before upgrade completion.'); }
-function runSteps(generator: TransactionSteps, tx: IDBTransaction, done: () => void, reject: (error: unknown) => void): void {
+function runSteps(generator: TransactionSteps, tx: IDBTransaction, done: () => void, reject: (error: unknown) => void, isStopped: () => boolean): void {
+  // Read native attributes rather than trusting a request-shaped object.
+  function native(request: IDBRequest, property: 'transaction' | 'readyState' | 'error' | 'result'): unknown {
+    try { return Reflect.get(IDBRequest.prototype, property, request); }
+    catch { throw fail('integrity', 'Migration must yield a native IndexedDB request.'); }
+  }
+  function completedResult(request: IDBRequest): unknown {
+    if (native(request, 'readyState') !== 'done') throw fail('integrity', 'Migration request was not completed in order.');
+    const error = native(request, 'error');
+    if (error) throw error;
+    return native(request, 'result');
+  }
   function advance(value?: unknown): void {
     try {
-      const next = generator.next(value);
-      if (next.done) { done(); return; }
-      const request = next.value;
-      if (request.transaction !== tx) throw fail('integrity', 'Migration request must belong to its transaction.');
-      request.onsuccess = () => advance(request.result);
-      request.onerror = () => reject(request.error);
+      while (!isStopped()) {
+        const next = generator.next(value);
+        if (typeof next.done !== 'boolean') throw fail('integrity', 'Migration requires a synchronous generator.');
+        if (next.done) { if (!isStopped()) done(); return; }
+        if (isStopped()) return;
+        const request = next.value;
+        if (native(request, 'transaction') !== tx) throw fail('integrity', 'Migration request must belong to its transaction.');
+        if (native(request, 'readyState') === 'done') {
+          // Requests issued together may finish before the generator yields them.
+          // No new success event will fire; consume the existing result immediately.
+          value = completedResult(request);
+          continue;
+        }
+        if (native(request, 'readyState') !== 'pending') throw fail('integrity', 'Invalid migration request state.');
+        // A private read-only checkpoint queues after the yielded request. It keeps
+        // the transaction active until we resume, without relying on or replacing
+        // handlers on the yielded request. The key-bounded count does not read
+        // record payloads or modify data/schema, including in readonly transactions.
+        const storeName = tx.objectStoreNames.item(0);
+        if (storeName === null) throw fail('integrity', 'No active store for the migration checkpoint.');
+        const checkpoint = tx.objectStore(storeName).count(0);
+        checkpoint.onsuccess = () => {
+          if (isStopped()) return;
+          try { advance(completedResult(request)); } catch (error) { reject(error); }
+        };
+        checkpoint.onerror = () => reject(checkpoint.error);
+        return;
+      }
     } catch (error) { reject(error); }
   }
   advance();
@@ -114,7 +149,12 @@ export async function openContract(factory: IDBFactory, name: string, schema: Sc
     request.onupgradeneeded = event => {
       upgrade = request.transaction!;
       const tx = upgrade;
-      tx.oncomplete = () => { upgrade = null; committedUpgrade = true; cleanup(); };
+      let upgradeValidated = false;
+      tx.oncomplete = () => {
+        upgrade = null; committedUpgrade = true; cleanup();
+        // Defensive completion check: an unverified connection is never returned.
+        if (!upgradeValidated) stop(fail('integrity', 'Upgrade validation did not complete.'));
+      };
       if (stopped) { tx.abort(); return; }
       if (event.oldVersion !== from || event.newVersion !== schema.version || (from !== 0 && (!approval || from === schema.version))) {
         stop(fail('version-changed', 'Actual upgrade differs from the confirmed versions.')); return;
@@ -126,8 +166,8 @@ export async function openContract(factory: IDBFactory, name: string, schema: Sc
         try {
           if (index === schema.version) {
             assertStores(db, schema);
-            runSteps(schema.validate(db, tx), tx, () => {}, stop);
-          } else runSteps(schema.steps[index].run(db, tx), tx, () => nextStep(index + 1), stop);
+            runSteps(schema.validate(db, tx), tx, () => { upgradeValidated = true; }, stop, () => stopped);
+          } else runSteps(schema.steps[index].run(db, tx), tx, () => nextStep(index + 1), stop, () => stopped);
         } catch (error) { stop(error); }
       }
       nextStep(from);
@@ -149,11 +189,13 @@ export async function openContract(factory: IDBFactory, name: string, schema: Sc
         validation = db.transaction([...schema.stores], 'readonly');
         const tx = validation;
         tx.onabort = () => stop(tx.error ?? fail('integrity', 'Schema validation aborted.'));
+        let validated = false;
         tx.oncomplete = () => {
           validation = null;
+          if (!validated) { stop(fail('integrity', 'Database validation did not complete.')); return; }
           if (!stopped) { opened = true; cleanup(); resolve(db); }
         };
-        runSteps(schema.validate(db, tx), tx, () => {}, stop);
+        runSteps(schema.validate(db, tx), tx, () => { validated = true; }, stop, () => stopped);
       } catch (error) { stop(error); }
     };
   });

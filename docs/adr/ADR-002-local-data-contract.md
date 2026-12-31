@@ -55,3 +55,9 @@ Der isolierte technische Vertrag liegt unter `packages/data-contract/` (statt `p
 - Noch offen: produktiver Confirm-/Blocked-/Reload-Dialog und Verbindungshaltung bei App-Updates, typisierte Fach-CRUD-/storeübergreifende Transaktionsschicht (WI-003 und später), Persistenz-/Quota-Strategie, geprüftes Backup/Restore vor realen Nutzdaten, Zielbrowser-Matrix und unabhängige QA/Review. Kein Downgrade, kein Reset und kein produktiver Datenimport in WI-004.
 
 Wiederholbare Prüfung: siehe [Testpipeline](../TESTING.md#wi-004-datenvertrag-und-migrationen).
+
+### Korrektur QA-01 / R-01 / R-02
+
+Der Treiber verarbeitet bereits abgeschlossene native Requests unmittelbar (inklusive Request-Fehler) und wartet bei noch ausstehenden Requests auf einen eigenen schlüsselbegrenzten, nicht mutierenden IndexedDB-Checkpoint in derselben Transaktion. So werden Generator und abschließende Validierung vollständig innerhalb der aktiven Transaktion abgearbeitet; die Prüfung hängt nicht von einem erneuten Request-Event oder von überschriebenen Request-Handlern ab. Nicht-native oder transaktionsfremde Requests und Fehler führen zum Abbruch. Eine Verbindung wird ausschließlich nach nachgewiesen vollständig abgeschlossener Validierung und Transaktionsabschluss ausgeliefert. Migrations-/Validierungsfunktionen sind vertrauenswürdiger synchroner Anwendungscode: Sie dürfen keine Transaktion eigenmächtig committen, die Verbindung schließen oder den Transaktionslebenszyklus abfangen. Der Mechanismus ist keine Sicherheitsgrenze gegenüber fremdem Same-Origin-Code.
+
+Die Regressionen prüfen die atomare Erhaltung von Schema und Daten bei abgelehnten Migrationen, die Ablehnung ungültiger Daten beim regulären Öffnen, erfolgreiche Migrationen mit mehreren Requests und Versionssprüngen sowie relevante Request-Lebenszyklus-Grenzen. Keine Änderung an Scope, AC oder Architekturentscheidungen.
