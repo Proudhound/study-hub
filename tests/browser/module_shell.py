@@ -80,6 +80,8 @@ def run():
       expect(a.get_by_test_id('synthetic-record')).to_be_visible()
       expect(a.get_by_test_id('module-effective')).to_contain_text('Zustand unbekannt')
       open_test(a)
+      expect(a.get_by_test_id('module-status')).to_have_text('Speicherfehler im Systemkern. Modulstatus erneut prüfen.')
+      expect(a.get_by_role('button',name='Modulstatus prüfen')).to_be_enabled()
       expect(a.get_by_test_id('module-effective')).to_contain_text('Zustand unbekannt')
       expect(a.get_by_test_id('optional-module')).to_have_count(0)
       a.get_by_role('button',name='Modulstatus prüfen').click();flag(a,True)
