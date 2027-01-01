@@ -102,3 +102,53 @@ python tests/browser/pwa_smoke.py
 QA-WI005-01: Ein Speicherfehler in der Kerndiagnose invalidiert den Modulstatus einschließlich laufender Leseergebnisse. Der Kern bleibt nutzbar; eine erfolgreiche Kernaktion oder ein erneutes Öffnen der Datenbank allein aktiviert das Modul nicht erneut. Erst eine ausdrückliche erfolgreiche Modulstatusprüfung gibt die optionalen Aktionen wieder frei. Die Browserregression erzwingt einen nativen Quota-Fehler im Kern und prüft unveränderten Bestand, gesperrte Aktionen und kontrollierte Wiederfreigabe.
 
 Die neue Suite testet echtes v1/v2→v3 mit Ablehnung, Blockade, fehlerhafter Migration und bewahrtem Datenbestand; tatsächliches Deaktivieren/Reaktivieren nach Offline-Reload und vollständigem Chromium-Neustart; exakte IDs, Metadaten, Relationen; unbekannte und Kern-IDs, direkte inaktive Aktion, Duplikate/Mehrtab-Revisionskonflikte, ungültige Flags und Quota; keine Übertragung/Cache-Payload/localStorage. Bestehende WI-003-UI-Tests laufen auf der neuen Zielversion, isolierte WI-003/WI-004-Vertragstests behalten ihre bisherigen Versionen und Prüfungen. Zielbrowser-Matrix und GitHub-CI bleiben getrennt (#48). Kein Backup/Restore oder produktiver Fachstore; offene R-WI003-01/02 müssen vor realen Studiendaten behoben werden. Die neue Snapshot-Lesemethode nutzt dieselbe vorhandene synchrone Validierung, kein neuer Schreibpfad.
+
+## WI-006 – wiederholbare Offline-Prüfung
+
+Bei Push auf `work/sh-tech-ci-001-offline-tests` laufen zwei unabhängige Jobs
+auf Ubuntu 24.04 (je 20 Minuten). Beide benutzen den Teststarter aus dem
+Workflow-Commit. Ein Job prüft diesen Stand, der zweite den unveränderten
+WI-005-Stand `8ddebd7b719f7a834c2182613955bac1f9927fdd`.
+Beim PR wird der von GitHub bereitgestellte Merge-Stand geprüft, bei main
+der aktuelle Push. Die SHA beider Checkouts wird vor Ausführung verglichen.
+Die folgenden Befehle gelten ab dem WI-006-Stand mit Node 22.16 und Python
+3.12 in einer frischen virtuellen Umgebung. Für die Basisprüfung im
+WI-005-Checkout die requirements und beide Python-Starter aus dem separaten
+WI-006-Checkout aufrufen. Das Arbeitsverzeichnis bleibt der Prüfling.
+
+```sh
+npm ci --ignore-scripts --no-audit --no-fund
+npm run check
+python -B scripts/test_check_browser.py
+python -m pip install --only-binary=:all: -r tests/browser/requirements.txt
+python -m playwright install --with-deps chromium
+python scripts/check_browser.py
+```
+
+Der Starter prüft Chromium vorab, führt alle vier oben beschriebenen
+Browser-Suiten separat aus und protokolliert Laufzeiten und Ergebnisse.
+Exit 0 für vier PASS, 1 für mindestens einen Fehler oder Timeout (240 s pro
+Suite), 2 für fehlgeschlagene Vorprüfung (NOT RUN). Ein Fehler beim Setup
+oder Build lässt den Job fehlschlagen. Simulierte Startertests prüfen nur
+die Meldelogik. Echte Browsernachweise müssen pro SHA vorliegen.
+Bei QA-WI005-01 zusätzlich auf die PASS-Zeile zur Kerndiagnose achten.
+Nur synthetische, temporäre Daten verwenden. Keine Profile oder privaten
+Logs hochladen. Es gibt keinen Deployment-Schritt.
+
+Testwerkzeuge aus PyPI, Versionen in requirements.txt gemäß lokaler
+Paketmetadaten: Microsoft Playwright (Apache-2.0), pyee (MIT), greenlet
+(MIT und PSF-2.0), typing-extensions (PSF-2.0). Keine neuen App-Abhängigkeiten.
+GitHub Actions checkout, setup-node und setup-python aus den offiziellen
+MIT-Repositories sind per Commit gebunden. Updates separat prüfen und den
+passenden Browser neu installieren. Bei CI-Problemen Änderungen am
+Arbeitsbranch prüfen und nötigenfalls zurücknehmen. Kein Datenbankreset.
+
+### Manuelle Plattformprüfung je Prüfling
+
+Für Edge, Chrome, Firefox und Safari jeweils Desktop und verfügbare
+Mobilgeräte getrennt protokollieren (OS, Version, SHA, Ergebnis).
+Erstaufruf online, installierbare Oberfläche prüfen, installieren, schließen,
+offline starten, Daten nach Neustart vergleichen und Update kontrolliert
+übernehmen. Nicht unterstützte Funktionen begründen, fehlende Geräte als
+NOT RUN melden. Chromium allein belegt diese Matrix nicht. Unabhängige QA,
+Architektur-/Sicherheitsreview und menschliche Abnahme bleiben separat.

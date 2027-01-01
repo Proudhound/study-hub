@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, work/sh-tech-ci-001-offline-tests]
   pull_request:
   workflow_dispatch:
 
@@ -15,28 +15,60 @@ concurrency:
 
 jobs:
   check:
-    name: Public-repo guard, source check and tests
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+    name: Foundation and Chromium (${{ matrix.target }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON(github.ref == 'refs/heads/work/sh-tech-ci-001-offline-tests' && '["current","WI-005"]' || '["current"]') }}
+    env:
+      TARGET_SHA: ${{ matrix.target == 'WI-005' && '8ddebd7b719f7a834c2182613955bac1f9927fdd' || github.sha }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7
+      - name: Checkout test harness
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          path: harness
           persist-credentials: false
-      - name: Set up Node.js
-        uses: actions/setup-node@v7
+      - name: Checkout exact subject
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          path: subject
+          ref: ${{ env.TARGET_SHA }}
+          persist-credentials: false
+      - name: Verify both revisions
+        run: |
+          test "$(git -C harness rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git -C subject rev-parse HEAD)" = "$TARGET_SHA"
+          echo "Harness $GITHUB_SHA / subject $TARGET_SHA" >> "$GITHUB_STEP_SUMMARY"
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '22.16.0'
           cache: npm
-      - name: Install locked dependencies
-        run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: Check for accidental public-data disclosure
-        run: npm run check:public
-      - name: Check source syntax
-        run: npm run check:source
-      - name: Run domain, theme and dashboard tests
-        run: npm test
-      - name: Typecheck PWA
-        run: npm run typecheck
-      - name: Build PWA
-        run: npm run build
+          cache-dependency-path: subject/package-lock.json
+      - name: Guard, syntax, unit tests, typechecks and PWA build
+        working-directory: subject
+        run: |
+          node --version
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run check
+      - name: Set up Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - name: Test reporting logic with simulated outcomes
+        run: python -B harness/scripts/test_check_browser.py
+      - name: Install browser dependencies
+        run: |
+          python --version
+          python -m pip install --only-binary=:all: -r harness/tests/browser/requirements.txt
+          python -m playwright --version
+          python -m playwright install --with-deps chromium
+      - name: Run offline browser suites
+        id: browser
+        working-directory: subject
+        run: python ../harness/scripts/check_browser.py
+      - name: Report skipped browser stage
+        if: ${{ failure() && steps.browser.outcome != 'failure' }}
+        run: echo 'Browser suites NOT RUN (setup or build failed)' >> "$GITHUB_STEP_SUMMARY"
