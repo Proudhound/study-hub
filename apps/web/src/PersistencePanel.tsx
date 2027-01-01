@@ -12,6 +12,8 @@ export function PersistencePanel() {
   const connection = useRef<LocalPersistence<ModuleRecords> | null>(null);
   const pending = useRef<AbortController | null>(null);
   const [busy, setBusy] = useState(false);
+  const coreFailure = useRef(0);
+  const [coreFailureVersion, setCoreFailureVersion] = useState(0);
   const [ready, setReady] = useState(false);
   const [status, setStatus] = useState('Testdatenbank noch nicht geöffnet.');
   const [row, setRow] = useState<Parent | undefined>();
@@ -50,7 +52,14 @@ export function PersistencePanel() {
         if (connection.current !== local) return;
         setRow(parent); setStatus('Synthetischer Testdatensatz gespeichert.');
       }
-    } catch (error) { setStatus(persistenceMessage(error)); }
+    } catch (error) {
+      if (connection.current === local) {
+        // Invalidate in-flight module results immediately, before the next render.
+        coreFailure.current++;
+        setCoreFailureVersion(coreFailure.current);
+        setStatus(persistenceMessage(error));
+      }
+    }
     finally { setBusy(false); }
   }
   return <section className="panel" aria-labelledby="persistence-heading">
@@ -65,7 +74,7 @@ export function PersistencePanel() {
     </div>
     {approval && <div className="update"><p>Schema-Version {approval.from} → {approval.to}: Testdaten migrieren. Nach erfolgreicher Migration kein Downgrade.</p><button disabled={busy} onClick={() => void connect(approval)}>Schema-Migration bestätigen</button><button onClick={() => { setApproval(null); setStatus('Migration abgelehnt. Keine Änderung.'); }}>Ablehnen</button></div>}
     {row && <p data-testid="synthetic-record">{row.label} · {row.id} · {row.createdAt} · {row.updatedAt} · Revision {row.revision}</p>}
-    <ModulePanel db={ready ? connection.current : null} coreBusy={busy} />
+    <ModulePanel db={ready ? connection.current : null} coreBusy={busy} coreFailure={coreFailure} coreFailureVersion={coreFailureVersion} />
     {persist && <p role="status" data-testid="persist-result">{persistLabels[persist]}</p>}
   </section>;
 }

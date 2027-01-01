@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { RefObject } from 'react';
 import { DEMO_ID, MODULES } from '../../../packages/module-shell/src/registry';
 import { readModuleState, readOptionalDemo, setModuleEnabled } from '../../../packages/module-shell/src/settings';
 import type { DemoData, ModuleRecords, ModuleState } from '../../../packages/module-shell/src/settings';
@@ -6,9 +7,9 @@ import type { LocalPersistence } from '../../../packages/local-persistence/src/p
 import { persistenceMessage } from '../../../packages/local-persistence/src/persistence';
 
 type Database = LocalPersistence<ModuleRecords>;
-type View = { db: Database; state: ModuleState };
+type View = { db: Database; state: ModuleState; coreFailureVersion: number };
 const channelName = 'study-hub-synthetic-module-settings-v1';
-export function ModulePanel({ db, coreBusy }: { db: Database | null; coreBusy: boolean }) {
+export function ModulePanel({ db, coreBusy, coreFailure, coreFailureVersion }: { db: Database | null; coreBusy: boolean; coreFailure: RefObject<number>; coreFailureVersion: number }) {
   const [view, setView] = useState<View | null>(null);
   const [data, setData] = useState<{ db: Database; value: DemoData } | null>(null);
   const [notice, setNotice] = useState('Testdatenbank öffnen, um Module zu konfigurieren.');
@@ -16,7 +17,8 @@ export function ModulePanel({ db, coreBusy }: { db: Database | null; coreBusy: b
   const operation = useRef<object | null>(null);
   const epoch = useRef(0);
   const channel = useRef<BroadcastChannel | null>(null);
-  const current = view?.db === db ? view.state : null;
+  const lastCoreFailure = useRef(coreFailureVersion);
+  const current = view?.db === db && view.coreFailureVersion === coreFailureVersion ? view.state : null;
   const visible = current?.enabled === true && !coreBusy;
 
   function invalidate(message: string) {
@@ -24,11 +26,12 @@ export function ModulePanel({ db, coreBusy }: { db: Database | null; coreBusy: b
     setView(null); setData(null); setNotice(message);
   }
   async function perform(local: Database, action: 'refresh' | 'toggle' | 'read', previous?: ModuleState) {
-    if (operation.current) return;
+    if (operation.current || coreFailure.current !== coreFailureVersion) return;
+    if (action !== 'refresh' && (!current || coreBusy || (action === 'read' && !current.enabled))) return;
     const token = {}; operation.current = token;
     const generation = epoch.current;
     setBusy(true); setData(null);
-    const valid = () => operation.current === token && epoch.current === generation;
+    const valid = () => operation.current === token && epoch.current === generation && coreFailure.current === coreFailureVersion;
     try {
       if (action === 'read') {
         const value = await readOptionalDemo(local);
@@ -42,7 +45,7 @@ export function ModulePanel({ db, coreBusy }: { db: Database | null; coreBusy: b
           try { channel.current?.postMessage('changed'); } catch { /* commit already succeeded */ }
         }
         if (valid()) {
-          setView({ db: local, state });
+          setView({ db: local, state, coreFailureVersion });
           setNotice(action === 'toggle' ? 'Moduleinstellung gespeichert.' : 'Moduleinstellung geprüft.');
         }
       }
@@ -52,6 +55,12 @@ export function ModulePanel({ db, coreBusy }: { db: Database | null; coreBusy: b
       if (operation.current === token) { operation.current = null; setBusy(false); }
     }
   }
+  useLayoutEffect(() => {
+    if (lastCoreFailure.current !== coreFailureVersion) {
+      lastCoreFailure.current = coreFailureVersion;
+      invalidate('Speicherfehler im Systemkern. Modulstatus erneut prüfen.');
+    }
+  }, [coreFailureVersion]);
   useEffect(() => {
     let broadcast: BroadcastChannel | null = null;
     try {

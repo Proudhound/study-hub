@@ -65,6 +65,22 @@ def run():
       cdp.send('Storage.overrideQuotaForOrigin',{'origin':a.evaluate('location.origin'),'quotaSize':10*1024*1024})
       a.get_by_role('button',name='Modulstatus prüfen').click();flag(a,True)
       print('PASS AC3: native quota error visible, unknown state locks optional actions, no stored change',flush=True)
+      # QA-WI005-01: failure originating in the core must invalidate the module too.
+      old=snapshot(a);assert old['parents']==[] and old['children']==[]
+      cdp.send('Storage.overrideQuotaForOrigin',{'origin':a.evaluate('location.origin'),'quotaSize':1})
+      a.get_by_role('button',name='Synthetischen Testdatensatz speichern / laden').click()
+      expect(a.get_by_test_id('persistence-status')).to_contain_text('Speicherplatz')
+      expect(a.get_by_test_id('module-effective')).to_contain_text('Zustand unbekannt',timeout=2000)
+      expect(a.get_by_test_id('optional-module')).to_have_count(0)
+      expect(a.get_by_role('button',name='Testmodul deaktivieren')).to_have_count(0)
+      expect(a.get_by_text('Systemkern: immer aktiv')).to_be_visible()
+      assert snapshot(a)==old
+      cdp.send('Storage.overrideQuotaForOrigin',{'origin':a.evaluate('location.origin'),'quotaSize':10*1024*1024})
+      a.get_by_role('button',name='Synthetischen Testdatensatz speichern / laden').click()
+      expect(a.get_by_test_id('synthetic-record')).to_be_visible()
+      expect(a.get_by_test_id('module-effective')).to_contain_text('Zustand unbekannt')
+      a.get_by_role('button',name='Modulstatus prüfen').click();flag(a,True)
+      print('PASS QA-WI005-01: core quota failure invalidates optional module until explicit refresh',flush=True)
       # UI-to-UI cross-tab invalidation: no flag or payload broadcast.
       b=ctx.new_page();b.goto(url);ready(b);open_test(b);flag(b,True)
       a.get_by_role('button',name='Modulstatus prüfen').click();flag(a,True)
