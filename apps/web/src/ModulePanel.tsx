@@ -18,6 +18,7 @@ export function ModulePanel({ db, coreBusy, coreFailure, coreFailureVersion }: {
   const epoch = useRef(0);
   const channel = useRef<BroadcastChannel | null>(null);
   const lastCoreFailure = useRef(coreFailureVersion);
+  const checkedCoreFailure = useRef(0);
   const current = view?.db === db && view.coreFailureVersion === coreFailureVersion ? view.state : null;
   const visible = current?.enabled === true && !coreBusy;
 
@@ -45,6 +46,7 @@ export function ModulePanel({ db, coreBusy, coreFailure, coreFailureVersion }: {
           try { channel.current?.postMessage('changed'); } catch { /* commit already succeeded */ }
         }
         if (valid()) {
+          if (action === 'refresh') checkedCoreFailure.current = coreFailureVersion;
           setView({ db: local, state, coreFailureVersion });
           setNotice(action === 'toggle' ? 'Moduleinstellung gespeichert.' : 'Moduleinstellung geprüft.');
         }
@@ -74,9 +76,10 @@ export function ModulePanel({ db, coreBusy, coreFailure, coreFailureVersion }: {
       if (document.visibilityState === 'visible' && db) invalidate('Modulstatus nach Tabwechsel erneut prüfen.');
     };
     document.addEventListener('visibilitychange', visibility);
-    invalidate(db ? 'Modulstatus wird geprüft …' : 'Testdatenbank öffnen, um Module zu konfigurieren.');
+    const needsExplicitCheck = checkedCoreFailure.current !== coreFailureVersion;
+    invalidate(db ? (needsExplicitCheck ? 'Speicherfehler im Systemkern. Modulstatus erneut prüfen.' : 'Modulstatus wird geprüft …') : 'Testdatenbank öffnen, um Module zu konfigurieren.');
     operation.current = null; setBusy(false);
-    if (db) void perform(db, 'refresh');
+    if (db && !needsExplicitCheck) void perform(db, 'refresh');
     return () => {
       epoch.current++; operation.current = null;
       document.removeEventListener('visibilitychange', visibility);
