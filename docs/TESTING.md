@@ -125,6 +125,10 @@ python -m playwright install --with-deps chromium
 python scripts/check_browser.py
 ```
 
+Mit `ALLOW_SYSTEM_CHROME=1` (CI) wird bei Startfehler des mitgelieferten
+Browsers einmal ein installiertes google-chrome mit Sandbox versucht.
+Die Browserauswahl und Version stehen im Laufprotokoll. Ein expliziter
+CHROMIUM_EXECUTABLE-Pfad hat Vorrang.
 Der Starter prüft Chromium vorab, führt alle vier oben beschriebenen
 Browser-Suiten separat aus und protokolliert Laufzeiten und Ergebnisse.
 Exit 0 für vier PASS, 1 für mindestens einen Fehler oder Timeout (240 s pro

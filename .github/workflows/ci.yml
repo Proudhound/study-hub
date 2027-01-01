@@ -67,6 +67,8 @@ jobs:
           python -m playwright install --with-deps chromium
       - name: Run offline browser suites
         id: browser
+        env:
+          ALLOW_SYSTEM_CHROME: '1'
         working-directory: subject
         run: python ../harness/scripts/check_browser.py
       - name: Report skipped browser stage

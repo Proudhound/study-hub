@@ -1,6 +1,7 @@
 """Run from the subject repository after npm run check. No app data is logged."""
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import time
@@ -34,6 +35,12 @@ def main():
         probe()
     except Exception as error:
         report(f"Browser preflight failed ({type(error).__name__})")
+        chrome = shutil.which("google-chrome") if os.getenv("ALLOW_SYSTEM_CHROME") == "1" else None
+        if chrome and not os.getenv("CHROMIUM_EXECUTABLE"):
+            report("Retry with sandboxed system Chrome")
+            os.environ["CHROMIUM_EXECUTABLE"] = chrome
+            os.environ.pop("PWA_TEST_ISOLATED_NO_SANDBOX", None)
+            return main()
         for name in SUITES:
             report(f"- {name} NOT RUN")
         return 2

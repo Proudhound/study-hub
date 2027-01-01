@@ -5,10 +5,20 @@ from unittest.mock import patch
 import check_browser as runner
 
 
-@patch.dict("os.environ", {"GITHUB_STEP_SUMMARY": ""})
+@patch.dict("os.environ", {"GITHUB_STEP_SUMMARY": "", "ALLOW_SYSTEM_CHROME": "0", "CHROMIUM_EXECUTABLE": ""})
 class RunnerTest(unittest.TestCase):
     def setUp(self):
         self.enterContext(patch.object(runner, "report"))
+
+    @patch.dict("os.environ", {"ALLOW_SYSTEM_CHROME": "1"})
+    @patch.object(runner.shutil, "which", return_value="/usr/bin/google-chrome")
+    @patch.object(runner, "probe", side_effect=[RuntimeError, None])
+    @patch.object(runner.subprocess, "run", return_value=subprocess.CompletedProcess([], 0))
+    def test_system_browser_retry(self, run, probe, which):
+        self.assertEqual(runner.main(), 0)
+        self.assertEqual(probe.call_count, 2)
+        self.assertEqual(runner.os.environ["CHROMIUM_EXECUTABLE"], which.return_value)
+        self.assertEqual(run.call_count, 4)
 
     @patch.object(runner, "report")
     @patch.object(runner.subprocess, "run")
