@@ -1,5 +1,7 @@
 # Entwicklungs-Roadmap
 
+> **Historisches Zielbild / Referenz (Stand vor MVP-Neuschnitt).** Für den aktuellen Offline-First-Einzelgerät-MVP ist ausschließlich der [MVP Execution Plan](MVP_EXECUTION_PLAN.md) für Umfang und Reihenfolge maßgeblich. Server-, Auth-, PostgreSQL-, Sync- und sonstige ältere MVP-Aussagen sind keine Umsetzungsvorgaben für den aktuellen MVP. Akzeptierte Entscheidungen/ADRs und bestehende Freigaben bleiben gültig.
+
 Status: **Entwurf**. Die Phasen sind nach Abhängigkeiten geordnet; keine künstlichen Termine, keine zugesicherte Feature-Verfügbarkeit.
 
 ## Phase 0 — Architektur und Repository-Hygiene

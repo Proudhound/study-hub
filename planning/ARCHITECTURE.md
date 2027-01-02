@@ -1,5 +1,7 @@
 # Technische Architektur (Entwurf)
 
+> **Historisches Zielbild / Referenz (Stand vor MVP-Neuschnitt).** Für den aktuellen Offline-First-Einzelgerät-MVP ist ausschließlich der [MVP Execution Plan](MVP_EXECUTION_PLAN.md) für Umfang und Reihenfolge maßgeblich. Server-, Auth-, PostgreSQL-, Sync- und sonstige ältere MVP-Aussagen sind keine Umsetzungsvorgaben für den aktuellen MVP. Akzeptierte Entscheidungen/ADRs und bestehende Freigaben bleiben gültig.
+
 Status: **Architecture Proposal – noch nicht implementiert**. Grundlage ist eine selbst hostbare, wartbare Web-App mit geringer Zahl an laufenden Diensten.
 
 ## Systemübersicht

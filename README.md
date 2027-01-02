@@ -1,6 +1,8 @@
 # Study Hub
 
-**Eine selbst hostbare Web-App für Studienorganisation und aktives Lernen.**
+**Study Hub – lokale Web-App für Studienorganisation und aktives Lernen.**
+
+> **Aktueller MVP:** Offline-first Einzelgerät/PWA mit IndexedDB, ohne Pflicht-Backend, Account oder Cloud-Sync. Verbindlicher Umfang, Paketfolge und Fundament-Evidenz: [MVP Execution Plan](planning/MVP_EXECUTION_PLAN.md). Die nachfolgende ältere Server-/Self-Hosting-Architektur bleibt historisches Zielbild, nicht MVP-Auftrag. Der Stand auf `main` ist vom separat geprüften Entwicklungsbranch-Stand zu unterscheiden.
 
 > **Projektstatus: Architektur und erste testbare Kernbausteine.** Eine lauffähige React-Web-App, API, PostgreSQL-Installation und ein Backup-Job existieren noch nicht. Die GitHub-Actions-Testpipeline prüft bereits generische TypeScript-Referenzlogik.
 
@@ -109,4 +111,4 @@ Das führt Syntax- und Sicherheitshinweisprüfungen sowie automatisierte Tests d
 
 ## Aktueller nächster Schritt
 
-MVP und Datenmodell abstimmen, ein lauffähiges Grundgerüst erstellen, Authentifizierung und Migrationen implementieren, anschließend eine erste durch Tests abgesicherte Studiengang-/Modulansicht entwickeln. Siehe [Roadmap](planning/ROADMAP.md).
+Vorhandene Fundament-Freigaben und verbleibende Gates prüfen, danach Backup/Restore (#51) nach DoR und expliziter Freigabe. Siehe [MVP Execution Plan](planning/MVP_EXECUTION_PLAN.md); die [ältere Roadmap](planning/ROADMAP.md) ist eine historische Referenz.

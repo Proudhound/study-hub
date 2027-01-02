@@ -32,6 +32,8 @@
 
 ## Datenschutz der fertigen Anwendung
 
+Für den aktuellen Offline-MVP gelten die lokalen Daten-, Export- und Sicherheitsgrenzen des [MVP Execution Plans](MVP_EXECUTION_PLAN.md). Die nachfolgenden API-/Tenant- und Serverarchitektur-Anforderungen beschreiben das spätere Zielbild, keine Pflicht für den Offline-MVP. Die Regeln zur öffentlichen Repository-Hygiene gelten unverändert.
+
 - Für den späteren Betrieb werden private Daten tenant-/nutzerbezogen geschützt.
 - Zugriffsbeschränkungen gelten auf API- und Datenbankebene, nicht nur im Frontend.
 - Export und Löschung eigener Daten müssen möglich sein.

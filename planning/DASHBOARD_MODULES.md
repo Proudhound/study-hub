@@ -1,5 +1,7 @@
 # Modulares Dashboard und Themes
 
+> **Historisches Zielbild / Referenz (Stand vor MVP-Neuschnitt).** Für den aktuellen Offline-First-Einzelgerät-MVP ist ausschließlich der [MVP Execution Plan](MVP_EXECUTION_PLAN.md) für Umfang und Reihenfolge maßgeblich. Server-, Auth-, PostgreSQL-, Sync- und sonstige ältere MVP-Aussagen sind keine Umsetzungsvorgaben für den aktuellen MVP. Akzeptierte Entscheidungen/ADRs und bestehende Freigaben bleiben gültig.
+
 **Status:** Designkontrakt, getestete Kernbausteine und eine **statische, interaktive UI-Vorschau** unter `prototypes/dashboard/` vorhanden. Die produktive React-Oberfläche, Nutzerkonten und Datenbankanbindung sind **noch nicht implementiert**.
 
 ## Dashboard als Widget-Baukasten
