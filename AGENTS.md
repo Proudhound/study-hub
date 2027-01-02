@@ -10,6 +10,10 @@ Diese Hinweise gelten für Menschen und Coding-Agenten im **öffentlichen** Stud
 4. Dieses `AGENTS.md`
 5. Architektur-/Produktdokumentation
 6. Implementierungsplan und technische Annahmen
+7. Verbindlicher MVP-Schnitt:** Maßgeblich für die Umsetzung ist ausschließlich `planning/MVP_EXECUTION_PLAN.md` (PO-Entscheid vom 17.11.2026). Alle übrigen Fach-Issues sind auf `Discovery / Post-MVP` gesetzt und dürfen nicht umgesetzt werden.
+* **Kommentar-Regel (Token-Schutz):** Lade keine historischen Discovery-Kommentare (Block 1–10) aus GitHub-Issues. Die daraus resultierenden verbindlichen PO-Entscheidungen sind vollständig in `planning/MVP_EXECUTION_PLAN.md` konsolidiert.
+* **Paketweise Abarbeitung:** Arbeite immer nur **ein MVP-Paket pro Session/PR** gemäß `planning/MVP_EXECUTION_PLAN.md` ab, führe die Verifikation durch und stoppe am **Human Review (Hard Stop)**.
+
 
 Bei Konflikten: **BLOCKED**, nicht raten.
 
