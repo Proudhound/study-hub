@@ -4,7 +4,7 @@ Study Hub ist ein öffentliches Open-Source-Projekt (MIT). Beiträge zu Code, Do
 
 ## Einstieg
 
-1. [Produktumfang](planning/PRODUCT_SCOPE.md), [Roadmap](planning/ROADMAP.md) und [Architektur](planning/ARCHITECTURE.md) lesen.
+1. [MVP Execution Plan](planning/MVP_EXECUTION_PLAN.md) und [AGENTS.md](AGENTS.md) lesen; [Produktumfang](planning/PRODUCT_SCOPE.md), [Roadmap](planning/ROADMAP.md) und [Architektur](planning/ARCHITECTURE.md) sind ältere Zielbilder.
 2. Bestehende Issues prüfen und den passenden [Issue-Typ](docs/governance/WORK_ITEMS.md) wählen: Epic, User Story, Technical Task, Bug oder DEC. Zunächst gilt Backlog/Discovery; die Issue-Erstellung bedeutet nicht automatisch Ready. Das [Entwicklungsverfahren](docs/governance/DEVELOPMENT_PROCESS.md) beachten.
 3. Eigenen Branch erstellen und Änderungen mit **synthetischen Beispieldaten** umsetzen.
 4. Lokal Node.js 22.16+ installieren; dann npm ci und npm run check ausführen.
@@ -23,7 +23,7 @@ Der Developer (auch ein Coding-Agent) kann nach Ready im autorisierten Scope arb
 - Neue Domänenlogik mit Tests versehen; Fehlerfälle und doppelte Credits berücksichtigen.
 - Theme-abhängige UI-Komponenten benötigen hellen/dunklen Modus und Tastaturbedienung.
 - Dashboard-Widgets müssen über die Registry aktivierbar/deaktivierbar sein; spätere Widgets dürfen nicht als bereits verfügbar erscheinen.
-- API-Rechte und Datenisolation immer serverseitig durchsetzen.
+- Im Offline-MVP lokale Datenintegrität und private Browser-Speicherung absichern; serverseitige API-Rechte und Isolation gelten für spätere Serverfunktionen.
 - Neue Abhängigkeiten begründen; Lizenz- und Sicherheitsprüfung durchführen.
 
 ## Sicherheit

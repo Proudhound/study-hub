@@ -1,5 +1,7 @@
 # Funktionskatalog für Study Hub
 
+> **Historisches Zielbild / Referenz (Stand vor MVP-Neuschnitt).** Für den aktuellen Offline-First-Einzelgerät-MVP ist ausschließlich der [MVP Execution Plan](MVP_EXECUTION_PLAN.md) für Umfang und Reihenfolge maßgeblich. Server-, Auth-, PostgreSQL-, Sync- und sonstige ältere MVP-Aussagen sind keine Umsetzungsvorgaben für den aktuellen MVP. Akzeptierte Entscheidungen/ADRs und bestehende Freigaben bleiben gültig.
+
 **Status:** Soll-Funktionen der künftigen Web-App. Die Liste entstand aus der Auswertung einer generischen Studienverwaltung und ist **kein Export personenbezogener Informationen**.
 
 Die vorhandene Studienverwaltung dient als funktionale Referenz. Study Hub übernimmt keine fremden Datenbanken oder Layouts unverändert und bindet keine Hochschule als Voraussetzung ein.

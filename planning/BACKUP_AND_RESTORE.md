@@ -1,5 +1,7 @@
 # Backup- und Restore-Konzept (Self-Hosting)
 
+> **Historisches Zielbild / Referenz (Stand vor MVP-Neuschnitt).** Für den aktuellen Offline-First-Einzelgerät-MVP ist ausschließlich der [MVP Execution Plan](MVP_EXECUTION_PLAN.md) für Umfang und Reihenfolge maßgeblich. Server-, Auth-, PostgreSQL-, Sync- und sonstige ältere MVP-Aussagen sind keine Umsetzungsvorgaben für den aktuellen MVP. Akzeptierte Entscheidungen/ADRs und bestehende Freigaben bleiben gültig.
+
 **Status: Architekturvorgabe, noch keine eingerichteten Backup-Jobs.** Das Repository enthält derzeit keine betriebsfertige Datenbank oder Deployment-Installation. Die folgenden Anforderungen werden mit dem produktiven Docker-Stack implementiert und durch Restore-Tests verifiziert.
 
 ## Entscheidung: Primärdaten + zwei getrennte Sicherungsziele

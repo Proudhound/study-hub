@@ -1,5 +1,7 @@
 # Testpipeline
 
+> **Historischer Baseline-Teststand auf main.** Aktuelle MVP-Checkanforderungen und Branch-Evidenz siehe [MVP Execution Plan](../planning/MVP_EXECUTION_PLAN.md) und #48. Keine nicht ausgeführten Prüfungen als PASS behandeln.
+
 **Status: Implementiert für den aktuellen Planungs-/Kernlogikstand, nicht für eine noch nicht vorhandene React-/API-Anwendung.**
 
 ## Lokaler Einstieg
